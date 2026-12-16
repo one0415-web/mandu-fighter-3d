@@ -218,16 +218,31 @@ const MOVES = {
   super: { pose:'super', startup:.160, active:.160, recover:.42,  dmg:30, rx:[0.20,2.05], ry:[0.05,1.95], hitstun:.70, blockstun:.30, kb:5.0, meter:0, kind:'high', launch:true, invuln:.22, sfx:3 }
 };
 
-/* 포즈: 팔/다리 관절 각도(라디안, +면 앞쪽으로 스윙), py=골반높이 */
-const POSE_KEYS = ['py','px','lean','head','shF','elF','shB','elB','hipF','kneeF','hipB','kneeB'];
+/* 공격별 2차 동작: pelvis=골반 회전, twist=몸통 비틀기, roll=몸통 기울기, knee=준비 동작 무릎 굽힘,
+   armB=반대팔 스윙, shFx=팔 벌리기, hipB=뒷다리 받치기, lunge=앞으로 파고들기 */
+const MOVE_FLAIR = {
+  jab:   { pelvis:.14, twist: .55, roll:-.10, knee:.45, armB:-.45, shFx: .20, hipB:.20, lunge:.05 },
+  low:   { pelvis:.30, twist: .30, roll: .08, knee:.55, armB:-.35, shFx: .10, hipB:.25, lunge:.04 },
+  kick:  { pelvis:.55, twist:-.75, roll: .16, knee:.95, armB:-.70, shFx:-.25, hipB:.35, lunge:-.03 },
+  upper: { pelvis:-.20, twist: .60, roll:-.12, knee:.40, armB: .35, shFx: .25, hipB:.15, lunge:.06 },
+  air:   { pelvis:.45, twist:-.60, roll: .10, knee:.70, armB:-.60, shFx:-.15, hipB:.20, lunge:0 },
+  fire:  { pelvis:.22, twist: .50, roll:-.08, knee:.35, armB: .30, shFx: .15, hipB:.15, lunge:.03 },
+  super: { pelvis:.40, twist: .65, roll:-.12, knee:.55, armB: .45, shFx: .30, hipB:.25, lunge:.07 }
+};
+
+/* 포즈: 팔/다리 관절 각도(라디안, +면 앞쪽으로 스윙), py=골반높이
+   twist/pelvisYaw=수직축 비틀기, headYaw=머리 돌리기, shFx/hipFx=몸 밖으로 벌리기 */
+const POSE_KEYS = ['py','px','lean','head','shF','elF','shB','elB','hipF','kneeF','hipB','kneeB',
+                   'twist','roll','pelvisYaw','headYaw','shFx','shBx','hipFx','hipBx'];
+const POSE_DEFAULTS = { twist:0, roll:0, pelvisYaw:0, headYaw:0, shFx:0, shBx:0, hipFx:0, hipBx:0 };
 const P = {
   idle:  { py:.90, px:0, lean:.08, head:0,    shF:.85, elF:1.55, shB:.55, elB:1.70, hipF:.55, kneeF:-.40, hipB:-.50, kneeB:-.15 },
   crouch:{ py:.70, px:.04, lean:.24, head:.1,  shF:.65, elF:1.25, shB:.45, elB:1.45, hipF:1.00, kneeF:-1.20, hipB:-.50, kneeB:-.55 },
   block: { py:.90, px:-.03, lean:-.04, head:.08, shF:1.05, elF:1.45, shB:.95, elB:1.55, hipF:.50, kneeF:-.40, hipB:-.45, kneeB:-.15 },
   air:   { py:.92, px:0, lean:.12, head:0,    shF:.80, elF:1.30, shB:.35, elB:1.20, hipF:.75, kneeF:-.80, hipB:-.45, kneeB:-.45 },
-  hit:   { py:.90, px:-.04, lean:-.30, head:-.38, shF:-.45, elF:.45, shB:-.85, elB:.35, hipF:.70, kneeF:-.45, hipB:-.70, kneeB:-.35 },
-  down:  { py:.88, px:-.05, lean:-.35, head:-.5, shF:-1.15, elF:.30, shB:-1.75, elB:.25, hipF:.55, kneeF:-.35, hipB:-.20, kneeB:-.30 },
-  win:   { py:.92, px:0, lean:-.05, head:-.15, shF:2.65, elF:.25, shB:2.35, elB:.45, hipF:.35, kneeF:-.30, hipB:-.35, kneeB:-.15 },
+  hit:   { py:.90, px:-.04, lean:-.30, head:-.38, shF:-.45, elF:.45, shB:-.85, elB:.35, hipF:.70, kneeF:-.45, hipB:-.70, kneeB:-.35, twist:-.30, pelvisYaw:-.16, headYaw:-.22 },
+  down:  { py:.88, px:-.05, lean:-.35, head:-.5, shF:-1.15, elF:.30, shB:-1.75, elB:.25, hipF:.55, kneeF:-.35, hipB:-.20, kneeB:-.30, twist:-.32, headYaw:-.15 },
+  win:   { py:.92, px:0, lean:-.05, head:-.15, shF:2.65, elF:.25, shB:2.35, elB:.45, hipF:.35, kneeF:-.30, hipB:-.35, kneeB:-.15, twist:.18, headYaw:.10 },
   jab:   { py:.90, px:.06, lean:.38, head:.05, shF:1.52, elF:.06, shB:.45, elB:1.80, hipF:.60, kneeF:-.45, hipB:-.55, kneeB:-.20 },
   low:   { py:.68, px:.08, lean:.32, head:.12, shF:.55, elF:.60, shB:.30, elB:1.10, hipF:1.52, kneeF:-.05, hipB:-.55, kneeB:-.45 },
   kick:  { py:.92, px:-.02, lean:-.14, head:0,  shF:.95, elF:1.35, shB:-.15, elB:.70, hipF:1.62, kneeF:-.06, hipB:-.08, kneeB:-.15 },
@@ -236,6 +251,7 @@ const P = {
   fire:  { py:.88, px:.06, lean:.34, head:.06, shF:1.52, elF:.08, shB:1.42, elB:.18, hipF:.60, kneeF:-.45, hipB:-.55, kneeB:-.20 },
   super: { py:.90, px:.10, lean:.48, head:.08, shF:1.62, elF:.05, shB:1.30, elB:.30, hipF:.75, kneeF:-.55, hipB:-.70, kneeB:-.35 }
 };
+for(const _p of Object.values(P)) for(const _k in POSE_DEFAULTS) if(_p[_k]===undefined) _p[_k]=POSE_DEFAULTS[_k];
 function clonePose(p){ const o={}; for(const k of POSE_KEYS) o[k]=p[k]; return o; }
 function lerpPose(a,b,t){ const o={}; for(const k of POSE_KEYS) o[k]=lerp(a[k],b[k],t); return o; }
 function shade(hex, amt){
@@ -1096,16 +1112,47 @@ function aiInput(f,foe,dt){
 
 /* ================= 포즈/모델 적용 ================= */
 const POSEMAP={ jab:'jab', low:'low', kick:'kick', upper:'upper', air:'airatk', fire:'fire', super:'super' };
+const smooth01=(a)=>{ a=clamp(a,0,1); return a*a*(3-2*a); };
+/* 공격 모션: 준비(백스윙·무릎 굽힘) → 타격(오버슈트) → 팔로우스루 → 회복 */
+function attackPose(f){
+  const m=f.move, T=m.startup+m.active+m.recover;
+  const atk=P[POSEMAP[f.moveKey]]||P.jab;
+  const idle=f.onGround?P.idle:P.air;
+  const fl=MOVE_FLAIR[f.moveKey]||MOVE_FLAIR.jab;
+  const u=clamp(f.moveTime/T,0,1);
+  const u1=Math.max(.06, m.startup*.85/T);
+  const u2=Math.min(.92, (m.startup+m.active*.30)/T);
+  const u3=Math.min(.97, (m.startup+m.active)/T);
+  let s,k;
+  if(u<u1){ s=-.42*smooth01(u/u1); k=18; }
+  else if(u<u2){ s=lerp(-.42,1.32,smooth01((u-u1)/(u2-u1))); k=52; }
+  else if(u<u3){ s=lerp(1.32,1.12,smooth01((u-u2)/(u3-u2))); k=30; }
+  else { s=lerp(1.12,0,smooth01((u-u3)/(1-u3))); k=12; }
+  const p={};
+  for(const key of POSE_KEYS) p[key]=idle[key]+(atk[key]-idle[key])*s;
+  p.pelvisYaw+=fl.pelvis*s;
+  p.twist+=fl.twist*s;
+  p.roll+=(fl.roll||0)*s;
+  p.shB+=(fl.armB||0)*s;
+  p.shFx+=(fl.shFx||0)*s;
+  p.hipB-=(fl.hipB||0)*s;
+  p.px+=(fl.lunge||0)*s;
+  p.headYaw+=-(p.twist+p.pelvisYaw)*.70;
+  const pre=u<u3?1:Math.max(0,(1-u)/(1-u3));
+  const chamber=fl.knee*Math.max(0,1-s)*pre;
+  if(f.moveKey==='kick'||f.moveKey==='low'||f.moveKey==='air') p.kneeF-=chamber;
+  else { p.kneeF-=chamber*.6; p.kneeB-=chamber*.6; }
+  p.py-=Math.max(0,Math.min(1.2,s))*.03;
+  p.elF=Math.max(0,p.elF); p.elB=Math.max(0,p.elB);
+  p.kneeF=Math.min(.02,p.kneeF); p.kneeB=Math.min(.02,p.kneeB);
+  f.poseK=k;
+  return p;
+}
 function poseTarget(f){
   if(f.state==='ko'||f.state==='down') return P.down;
   if(f.state==='hitstun') return P.hit;
   if(f.state==='blockstun') return P.block;
-  if(f.state==='attack'&&f.move){
-    const t=f.moveTime, m=f.move;
-    if(t>=m.startup+m.active){ f.poseK=13; return f.onGround?P.idle:P.air; }
-    f.poseK=27;
-    return P[POSEMAP[f.moveKey]]||P.jab;
-  }
+  if(f.state==='attack'&&f.move) return attackPose(f);
   if(!f.onGround) return P.air;
   if(f.state==='walk'){
     const ph=f.walkPhase, c=Math.cos(ph), s=Math.sin(ph);
@@ -1117,6 +1164,8 @@ function poseTarget(f){
     p.py=0.90+(1-Math.abs(c))*0.035;
     p.lean=0.14;
     p.shF=0.85-0.22*c; p.shB=0.55+0.22*c;
+    p.twist=-c*0.22; p.pelvisYaw=c*0.18; p.headYaw=c*0.10; p.roll=s*0.05;
+    p.shFx=s*0.18; p.shBx=-s*0.18;
     return p;
   }
   if(f.state==='win') return P.win;
@@ -1127,6 +1176,7 @@ function poseTarget(f){
   p.py=0.90+br*0.015; p.lean=0.08+br*0.02;
   p.shF=0.85+br*0.05; p.elF=1.55+br*0.05;
   p.shB=0.55-br*0.04; p.elB=1.70-br*0.04;
+  p.twist=br*0.035; p.headYaw=-br*0.05; p.roll=br*0.02;
   return p;
 }
 function updatePoses(dt){
@@ -1155,6 +1205,12 @@ function applyModel(f,dt){
   mdl.armB.sh.rotation.z=p.shB; mdl.armB.el.rotation.z=p.elB;
   mdl.legF.hip.rotation.z=p.hipF; mdl.legF.knee.rotation.z=p.kneeF;
   mdl.legB.hip.rotation.z=p.hipB; mdl.legB.knee.rotation.z=p.kneeB;
+  mdl.pelvis.rotation.y=p.pelvisYaw;
+  mdl.torsoG.rotation.y=p.twist;
+  mdl.torsoG.rotation.x=p.roll;
+  mdl.headG.rotation.y=p.headYaw;
+  mdl.armF.sh.rotation.x=p.shFx; mdl.armB.sh.rotation.x=p.shBx;
+  mdl.legF.hip.rotation.x=p.hipFx; mdl.legB.hip.rotation.x=p.hipBx;
   const fk=clamp((f.flashT||0)*6,0,1);
   for(const mat of mdl.allMats) mat.emissiveIntensity=fk*0.42;
   const auraOn=(f.state==='attack'&&f.moveKey==='super')||(f.state==='attack'&&f.moveKey==='upper'&&f.moveTime<0.2);
